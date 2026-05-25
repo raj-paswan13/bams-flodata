@@ -1,0 +1,21 @@
+from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy.sql import func
+from ..database import Base
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    google_id = Column(String, unique=True, index=True)
+    email = Column(String, unique=True, index=True)
+    name = Column(String)
+    picture = Column(String, nullable=True)
+    access_token = Column(String)
+    refresh_token = Column(String, nullable=True)
+    token_expiry = Column(DateTime, nullable=True)
+    has_email_permissions = Column(Boolean, default=False, nullable=False, server_default='false')
+    has_sheets_permissions = Column(Boolean, default=False, nullable=False, server_default='false')
+    is_setup_completed = Column(Boolean, default=False, nullable=False, server_default='false')
+    spreadsheet_id = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

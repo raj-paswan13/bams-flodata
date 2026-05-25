@@ -1,0 +1,31 @@
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from .config import settings
+
+engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+def run_migrations():
+    """Dynamically add missing columns to users table for SQLite development database."""
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
+    try:
+        if inspector.has_table("users"):
+            columns = [col["name"] for col in inspector.get_columns("users")]
+            with engine.begin() as conn:
+                if "is_setup_completed" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN is_setup_completed BOOLEAN DEFAULT 0 NOT NULL"))
+                if "spreadsheet_id" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN spreadsheet_id VARCHAR"))
+    except Exception as e:
+        print(f"Migration error: {e}")
