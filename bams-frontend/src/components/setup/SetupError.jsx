@@ -35,7 +35,7 @@ export function SetupError({ setupError, retrySetup }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 sm:flex-row ml-auto">
         <Button
           size="3"
           radius="large"

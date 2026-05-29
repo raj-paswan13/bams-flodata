@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..services.auth_service import create_or_update_user_from_google, generate_oauth_url, exchange_google_code, apply_permission_flags, get_login_scopes
+from ..services.auth_service import create_or_update_user_from_google, generate_oauth_url, exchange_google_code, apply_permission_flags, get_login_scopes, serialize_user
 from ..core.dependencies import get_current_user
 from ..models.user import User
 from pydantic import BaseModel
@@ -63,16 +63,7 @@ def grant_permission(
     db.refresh(current_user)
 
     return {
-        "user": {
-            "id": current_user.id,
-            "email": current_user.email,
-            "name": current_user.name,
-            "picture": current_user.picture,
-            "has_email_permissions": current_user.has_email_permissions,
-            "has_sheets_permissions": current_user.has_sheets_permissions,
-            "is_setup_completed": current_user.is_setup_completed,
-            "spreadsheet_id": current_user.spreadsheet_id,
-        }
+        "user": serialize_user(current_user)
     }
 
 @router.post("/logout")
@@ -139,14 +130,5 @@ def refresh_token(request: RefreshRequest, db: Session = Depends(get_db)):
     new_jwt = create_access_token(data={"sub": str(user.id)})
     return {
         "access_token": new_jwt,
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "name": user.name,
-            "picture": user.picture,
-            "has_email_permissions": user.has_email_permissions,
-            "has_sheets_permissions": user.has_sheets_permissions,
-            "is_setup_completed": user.is_setup_completed,
-            "spreadsheet_id": user.spreadsheet_id,
-        }
+        "user": serialize_user(user)
     }

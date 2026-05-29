@@ -27,5 +27,11 @@ def run_migrations():
                     conn.execute(text("ALTER TABLE users ADD COLUMN is_setup_completed BOOLEAN DEFAULT 0 NOT NULL"))
                 if "spreadsheet_id" not in columns:
                     conn.execute(text("ALTER TABLE users ADD COLUMN spreadsheet_id VARCHAR"))
+                if "last_synced_at" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN last_synced_at DATETIME"))
+                if "last_synced_status" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN last_synced_status VARCHAR DEFAULT 'not_started' NOT NULL"))
+                if "last_synced_email_date" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN last_synced_email_date DATETIME"))
     except Exception as e:
         print(f"Migration error: {e}")

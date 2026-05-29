@@ -16,7 +16,11 @@ export const useSetupStore = create((set, get) => ({
   rowsWritten: 0,
   isSyncing: false, // Track incremental sync status
   syncMessage: "", // Incremental sync message
+  lastSyncAt: null,
+  lastSyncStatus: null,
+  lastSyncedEmailDate: null,
   abortController: null, // Keep reference to AbortController for cleanup
+  hasAutoSyncedDashboard: false, // Track if we've auto-synced in this session
 
   // Initialize setup via SSE
   initializeSetup: async () => {
@@ -132,14 +136,19 @@ export const useSetupStore = create((set, get) => ({
                 useAuthStore.getState().setUser({
                   ...currentUser,
                   is_setup_completed: true,
-                  spreadsheet_id:
-                    data?.data?.spreadsheet_id || currentUser.spreadsheet_id,
+                  spreadsheet_id: data?.data?.spreadsheet_id || currentUser.spreadsheet_id,
+                  last_synced_at: data?.data?.last_synced_at || currentUser.last_synced_at,
+                  last_synced_status: data?.data?.last_synced_status || currentUser.last_synced_status,
+                  last_synced_email_date: data?.data?.last_synced_email_date || currentUser.last_synced_email_date,
                 });
               }
 
               set({
                 isSetupComplete: true,
                 isLoading: false,
+                lastSyncAt: data?.data?.last_synced_at || new Date().toISOString(),
+                lastSyncStatus: data?.data?.last_synced_status || "success",
+                lastSyncedEmailDate: data?.data?.last_synced_email_date || null,
                 abortController: null,
               });
               // Load newly parsed emails into the global emailStore
@@ -204,9 +213,15 @@ export const useSetupStore = create((set, get) => ({
       rowsWritten: 0,
       isSyncing: false,
       syncMessage: "",
+      lastSyncAt: null,
+      lastSyncStatus: null,
+      lastSyncedEmailDate: null,
       abortController: null,
+      hasAutoSyncedDashboard: false,
     });
   },
+
+  setHasAutoSyncedDashboard: (value) => set({ hasAutoSyncedDashboard: value }),
 
   // Perform incremental sync for returning users, fetch emails from sheets to global state
   syncDashboard: async () => {
@@ -238,7 +253,20 @@ export const useSetupStore = create((set, get) => ({
         isSyncing: false,
         syncMessage: response.data.message || "Sync completed!",
         emailsCount: response.data.new_rows || 0,
+        lastSyncAt: response.data.last_synced_at || new Date().toISOString(),
+        lastSyncStatus: response.data.last_synced_status || response.data.status,
+        lastSyncedEmailDate: response.data.last_synced_email_date || null,
       });
+
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser) {
+        useAuthStore.getState().setUser({
+          ...currentUser,
+          last_synced_at: response.data.last_synced_at || currentUser.last_synced_at,
+          last_synced_status: response.data.last_synced_status || currentUser.last_synced_status,
+          last_synced_email_date: response.data.last_synced_email_date || currentUser.last_synced_email_date,
+        });
+      }
 
       // Load newly synced emails from sheets
       await useEmailStore.getState().fetchSyncedEmails();

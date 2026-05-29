@@ -5,16 +5,14 @@ import { useGoogleLogin } from "@react-oauth/google";
 import axios from "axios";
 import { MainDashboard } from "../components/MainDashboard";
 import { SetupFlowOverlay } from "../components/SetupFlowOverlay";
-import Sidebar from "../components/Sidebar";
 
 export function Dashboard() {
   const { user, accessToken, setUser } = useAuthStore();
-  const { initializeSetup, isLoading, error: setupError, message, stepHistory, emailsCount, rowsWritten, isSetupComplete, retrySetup, isSyncing, syncMessage, syncDashboard, } = useSetupStore();
+  const { initializeSetup, isLoading, error: setupError, message, stepHistory, emailsCount, rowsWritten, isSetupComplete, retrySetup, isSyncing, syncMessage, lastSyncAt, syncDashboard, hasAutoSyncedDashboard, setHasAutoSyncedDashboard,} = useSetupStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [dismissedSetup, setDismissedSetup] = useState(false);
-  const hasAutoSyncedDashboard = useRef(false);
 
   // Determine which permissions are missing
   const hasEmailPermissions = user?.has_email_permissions === true || user?.has_email_permissions === "true";
@@ -25,6 +23,7 @@ export function Dashboard() {
 
   const permissionsMissing = needsEmail || needsSheets;
   const hasCompletedSetup = user?.is_setup_completed === true || user?.is_setup_completed === "true";
+  const effectiveLastSyncAt = lastSyncAt || user?.last_synced_at;
 
 
 
@@ -39,14 +38,13 @@ export function Dashboard() {
 
   // Auto-trigger incremental sync once for returning users.
   useEffect(() => {
-    if ( !hasCompletedSetup || isSetupComplete || isLoading || isSyncing || hasAutoSyncedDashboard.current
-    ) {
+    if ( !hasCompletedSetup || isSetupComplete || isLoading || isSyncing || hasAutoSyncedDashboard ) {
       return;
     }
 
-    hasAutoSyncedDashboard.current = true;
+    setHasAutoSyncedDashboard(true);
     syncDashboard();
-  }, [hasCompletedSetup, isSetupComplete, isLoading, isSyncing, syncDashboard]);
+  }, [hasCompletedSetup, isSetupComplete, isLoading, isSyncing, syncDashboard, hasAutoSyncedDashboard, setHasAutoSyncedDashboard]);
 
 
 
@@ -97,16 +95,14 @@ export function Dashboard() {
 
   
   return (
-    <div className="relative w-full min-h-screen">
-      <div className="flex w-full">
-        <Sidebar />
-        <MainDashboard
-          user={user}
-          isSyncing={isSyncing}
-          syncMessage={syncMessage}
-          syncDashboard={syncDashboard}
-        />
-      </div>
+    <>
+      <MainDashboard
+        user={user}
+        isSyncing={isSyncing}
+        syncMessage={syncMessage}
+        lastSyncAt={effectiveLastSyncAt}
+        syncDashboard={syncDashboard}
+      />
 
       {showSetupOverlay && (
         <SetupFlowOverlay
@@ -128,6 +124,6 @@ export function Dashboard() {
           onClose={() => setDismissedSetup(true)}
         />
       )}
-    </div>
+    </>
   );
 }

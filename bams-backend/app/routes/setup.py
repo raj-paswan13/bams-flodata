@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 import json
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,23 @@ from googleapiclient.discovery import build
 
 
 router = APIRouter(prefix="/api/setup", tags=["setup"])
+
+
+def _email_timestamp(email: dict) -> float:
+    """Return a sortable timestamp for sheet email rows."""
+    try:
+        return parsedate_to_datetime(email.get("date", "")).timestamp()
+    except (TypeError, ValueError, IndexError, AttributeError, OverflowError):
+        return 0
+
+
+def _datetime_to_iso(value) -> str | None:
+    if not value:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc).isoformat()
+    return value.astimezone(timezone.utc).isoformat()
+
 
 @router.get("/stream")
 async def stream_setup(
@@ -46,7 +65,10 @@ def get_setup_status(current_user: User = Depends(get_current_user)):
     return {
         "is_setup_completed": current_user.is_setup_completed,
         "spreadsheet_id": current_user.spreadsheet_id,
-        "has_permissions": current_user.has_email_permissions and current_user.has_sheets_permissions
+        "has_permissions": current_user.has_email_permissions and current_user.has_sheets_permissions,
+        "last_synced_at": _datetime_to_iso(current_user.last_synced_at),
+        "last_synced_status": current_user.last_synced_status,
+        "last_synced_email_date": _datetime_to_iso(current_user.last_synced_email_date),
     }
 
 @router.post("/sync")
@@ -61,8 +83,7 @@ async def sync_dashboard(
             detail="Dashboard setup must be completed before synchronization."
         )
     
-    result = await perform_incremental_sync(current_user, db)
-    return result
+    return await perform_incremental_sync(current_user, db)
 
 @router.get("/emails")
 def get_synced_emails(
@@ -101,7 +122,8 @@ def get_synced_emails(
                 "status": row_padded[3],
                 "snippet": row_padded[4]
             })
-            
+
+        emails.sort(key=_email_timestamp, reverse=True)
         return {"emails": emails}
     except Exception as e:
         raise HTTPException(

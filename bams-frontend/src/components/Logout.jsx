@@ -5,7 +5,7 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import CustomButton from "./ui/CustomButton";
 
-export function Logout({ className = "" }) {
+export function Logout({ className = "", text = "Sign Out", icon = <ExitIcon /> }) {
   const { logout, accessToken } = useAuthStore();
   const navigate = useNavigate();
 
@@ -37,8 +37,7 @@ export function Logout({ className = "" }) {
       variant="outline"
       size="3"
     >
-      <ExitIcon />
-      Sign Out
+      {icon} {text}
     </CustomButton>
   );
 }

@@ -7,6 +7,11 @@ from .credentials import build_credentials, get_token_scopes_from_tokeninfo
 GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 GMAIL_MESSAGES_URL = "https://www.googleapis.com/gmail/v1/users/me/messages"
 GMAIL_MESSAGE_DETAIL_URL = "https://www.googleapis.com/gmail/v1/users/me/messages/{message_id}"
+DEFAULT_EMAIL_FETCH_LIMIT = 100
+TRACKED_EMAIL_DOMAINS = [
+    "github.com",
+    "flodataanalytics.com",
+]
 
 
 def _extract_domain(from_header: str) -> str:
@@ -19,6 +24,29 @@ def _extract_domain(from_header: str) -> str:
     if ">" in address:
         address = address.split(">")[0].strip()
     return address
+
+
+def _tracked_domains() -> list[str]:
+    return [
+        domain.strip().lower()
+        for domain in TRACKED_EMAIL_DOMAINS
+        if domain.strip()
+    ]
+
+
+def _is_tracked_sender(from_header: str) -> bool:
+    domain = _extract_domain(from_header)
+    return any(
+        domain == tracked_domain or domain.endswith(f".{tracked_domain}")
+        for tracked_domain in _tracked_domains()
+    )
+
+
+def _build_sender_query() -> str:
+    sender_filters = [f"from:{domain}" for domain in _tracked_domains()]
+    if len(sender_filters) == 1:
+        return sender_filters[0]
+    return "{" + " ".join(sender_filters) + "}"
 
 
 def _format_email_date(date_header: str) -> str:
@@ -48,25 +76,27 @@ def verify_gmail_access(user: User, db=None) -> dict:
     return {"gmail_read_access": has_access, "scopes": scopes}
 
 
-def fetch_user_emails(user: User, max_results: int = 10) -> dict:
-    """Fetch the user's most recent Gmail emails from github.com in parallel."""
+def fetch_user_emails(user: User, max_results: int = DEFAULT_EMAIL_FETCH_LIMIT) -> dict:
+    """Fetch the user's most recent Gmail emails from tracked sender domains."""
     creds = build_credentials(user)
     active_token = creds.token
     if not active_token:
         return {"emails": [], "message": "No access token available."}
+    if not _tracked_domains():
+        return {"emails": [], "message": "No tracked sender domains configured."}
 
     headers = {"Authorization": f"Bearer {active_token}"}
-    # Optimization 1: Use Gmail's index server search query to fetch ONLY github emails directly.
-    # This prevents requesting details for non-github emails.
-    params = {"maxResults": max_results, "q": "from:github.com"}
+    fetch_limit = max(1, min(max_results, 500))
+    # Use Gmail's index search to fetch only emails from configured sender domains.
+    params = {"maxResults": fetch_limit, "q": _build_sender_query()}
 
-    response = requests.get(GMAIL_MESSAGES_URL, headers=headers, params=params)
+    response = requests.get(GMAIL_MESSAGES_URL, headers=headers, params=params, timeout=10)
     if response.status_code != 200:
         return {"emails": [], "message": "Failed to fetch email list from Gmail."}
 
     messages = response.json().get("messages", [])
     if not messages:
-        return {"emails": [], "message": "No GitHub emails found in this account."}
+        return {"emails": [], "message": "No tracked emails found in this account."}
 
     # Optimization 2: Use a ThreadPoolExecutor to fetch message details concurrently.
     # This replaces the slow N+1 sequential loops with a concurrent batch fetch.
@@ -79,7 +109,7 @@ def fetch_user_emails(user: User, max_results: int = 10) -> dict:
                 GMAIL_MESSAGE_DETAIL_URL.format(message_id=message_id),
                 headers=headers,
                 params={"format": "metadata", "metadataHeaders": ["From", "Subject", "Date"]},
-                timeout=5,
+                timeout=10,
             )
             if detail_response.status_code == 200:
                 return detail_response.json()
@@ -99,18 +129,19 @@ def fetch_user_emails(user: User, max_results: int = 10) -> dict:
         headers_dict = {item.get("name"): item.get("value") for item in headers_list}
 
         sender = headers_dict.get("From", "")
-        sender_domain = _extract_domain(sender)
         # Extra safety check, though Gmail search query 'q' has filtered this already
-        if sender_domain != "github.com":
+        if not _is_tracked_sender(sender):
             continue
 
         parsed_emails.append({
             "id": detail.get("id"),
             "threadId": detail.get("threadId"),
+            "internalDate": int(detail.get("internalDate", 0) or 0),
             "from": sender,
             "subject": headers_dict.get("Subject", "(No Subject)"),
             "date": _format_email_date(headers_dict.get("Date", "")),
             "snippet": detail.get("snippet", ""),
         })
 
+    parsed_emails.sort(key=lambda email: email.get("internalDate", 0), reverse=True)
     return {"emails": parsed_emails}

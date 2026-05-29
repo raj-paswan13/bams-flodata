@@ -5,8 +5,8 @@ const LoginLoading = () => {
   return (
       <main className="min-h-screen bg-gray-50 flex flex-col justify-center items-center px-4 font-sans">
         <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border border-gray-200 bg-white px-8 py-7 text-center shadow-sm">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-gray-50">
-            <GoogleIcon />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gray-200 bg-gray-50">
+            <GoogleIcon className="w-10 h-10" />
           </div>
 
           <div>

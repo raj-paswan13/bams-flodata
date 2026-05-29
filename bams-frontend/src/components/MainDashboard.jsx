@@ -1,13 +1,11 @@
 import React from "react";
 import { Badge, Button, Spinner, Table } from "@radix-ui/themes";
-import Headers from "./Headers";
 import { useEmailStore } from "../store/emailStore";
 import { FileSpreadsheet, MailPlus, RotateCcw, TriangleAlert } from "lucide-react";
 import CustomTable from "./ui/CustomTable";
 import { cleanText, getStatusColor } from "../lib/helper";
-import CustomButton from "./ui/CustomButton";
 
-export function MainDashboard({ user, isSyncing, syncMessage, syncDashboard }) {
+export function MainDashboard({ user, isSyncing, syncMessage, lastSyncAt, syncDashboard }) {
   const { syncedEmails, loadingSynced: loadingEmails, syncedError, } = useEmailStore();
 
   const emailColumns = [
@@ -69,7 +67,7 @@ export function MainDashboard({ user, isSyncing, syncMessage, syncDashboard }) {
 
         return (
           <p
-            className="max-w-md truncate text-sm leading-6 text-gray-800"
+            className="max-w-105 truncate text-sm leading-6 text-gray-800"
             title={snippet}
           >
             {snippet || "No parsed content available"}
@@ -80,23 +78,15 @@ export function MainDashboard({ user, isSyncing, syncMessage, syncDashboard }) {
   ];
 
   return (
-    <div className="w-full min-h-screen flex flex-col gap-2 bg-gray-50">
-      <Headers
-        name={user?.name}
-        picture={user?.picture}
-        isSyncing={isSyncing}
-        syncDashboard={syncDashboard}
-      />
-
+    <div className="w-full flex flex-col gap-2">
       {/* Synced Emails Table Section */}
-      <div className="m-3 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         {/* Header */}
-        <div className="flex flex-col gap-4 border-b border-gray-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 border-b border-gray-200 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-start gap-4">
-              <p className="text-lg font-bold text-black text-shadow-xs">
-                {" "}
-                Synced Alert Inbox{" "}
+              <p className="text-2xl font-bold text-black text-shadow-xs">
+                Synced Alert Inbox
               </p>
 
               {/* {!loadingEmails && !syncedError && syncedEmails.length > 0 && (

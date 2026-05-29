@@ -1,32 +1,14 @@
 import React from "react";
-import { DashboardIcon, LayersIcon, PaddingIcon } from "@radix-ui/react-icons";
 import { Link, useLocation } from "react-router-dom";
 import { Logout } from "./Logout";
-import {
-  FileSpreadsheet,
-  FileSpreadsheetIcon,
-  Landmark,
-  LayoutDashboardIcon,
-} from "lucide-react";
+import { Landmark, } from "lucide-react";
+import { NavLinks } from "../utils/constants";
 
-const sidebarNavigation = [
-  {
-    name: "Dashboard",
-    icon: <LayoutDashboardIcon className="h-4 w-4" />,
-    route: "/dashboard",
-  },
-  {
-    name: "Sheets",
-    icon: <FileSpreadsheetIcon className="h-4 w-4" />,
-    route: "/",
-  },
-];
-
-const Sidebar = () => {
+const Sidebar = ({ picture, name }) => {
   const pathname = useLocation().pathname;
 
   return (
-    <main className="flex flex-col items-center w-1/6 px-3 py-4 pb-6 sticky top-0 h-screen shadow-md bg-blue-50/10">
+    <main className="flex flex-col items-center w-56 px-3 py-4 sticky top-0 h-screen shadow-md bg-blue-50/10">
       <div className="flex items-center justify-center pt-4 gap-2">
         <Landmark width={40} height={40} className="text-blue-800" />
         <div className="flex flex-col gap-1">
@@ -38,7 +20,7 @@ const Sidebar = () => {
       </div>
 
       <div className="flex flex-col mt-6 gap-2 w-full">
-        {sidebarNavigation.map((item) => (
+        {NavLinks?.map((item) => (
           <Link
             to={item.route}
             key={item.name}
@@ -50,9 +32,19 @@ const Sidebar = () => {
         ))}
       </div>
 
-      <div className="mt-auto">
-        < Logout className="!text-sm !w-full" />
-      </div>
+      <div className="mt-auto w-full flex border-t border-gray-300 pt-3 justify-between items-center">
+
+        <div className="flex items-center gap-2 px-2">
+          <img src={picture} alt="Profile" className="w-8 h-8 rounded-full" />
+          <span className="text-gray-600 text-sm font-semibold text mr-2">{name}</span>
+
+        </div>
+
+        <Logout
+          className="w-full !border !border-transparent hover:!border-gray-500 hover:!cursor-pointer !mr-0.5 !rounded-full !p-3 !text-gray-600 !shadow-none"
+          text=""
+        />      
+        </div>
     </main>
   );
 };

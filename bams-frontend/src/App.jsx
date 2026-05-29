@@ -4,6 +4,8 @@ import Login from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { ProtectedRoute, PublicRoute } from "./components/RouteGuards";
 import { useAuthStore } from "./store/authStore";
+import CollaboratedView from "./pages/CollaboratedView";
+import Layout from "./components/Layout";
 
 function App() {
   const { isAuthenticated, accessToken } = useAuthStore();
@@ -12,7 +14,12 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<PublicRoute><Login /></PublicRoute>} />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      
+      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/collaborated-view" element={<CollaboratedView />} />
+      </Route>
+      
       <Route
         path="*"
         element={

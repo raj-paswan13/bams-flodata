@@ -1,10 +1,25 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import CustomButton from "./ui/CustomButton";
-import { Spinner } from "@radix-ui/themes";
+import { Badge, Spinner } from "@radix-ui/themes";
+import { formatRelativeSyncTime } from "../lib/helper";
 
-const Headers = ({ name, picture, isSyncing, syncDashboard }) => {
+const Headers = ({ name, picture, isSyncing, lastSyncAt, syncDashboard }) => {
   const pathname = useLocation().pathname.split("/")[1];
   const pageTitle = pathname[0].toUpperCase() + pathname.slice(1);
+  const [now, setNow] = useState(() => new Date());
+  const syncLabel = formatRelativeSyncTime(lastSyncAt, now);
+
+  useEffect(() => {
+    if (!lastSyncAt) return undefined;
+
+    setNow(new Date());
+    const intervalId = window.setInterval(() => {
+      setNow(new Date());
+    }, 30000);
+
+    return () => window.clearInterval(intervalId);
+  }, [lastSyncAt]);
 
   return (
     <div className="flex items-center justify-between border-b border-gray-300 shadow-md px-6 py-4 bg-white">
@@ -15,8 +30,12 @@ const Headers = ({ name, picture, isSyncing, syncDashboard }) => {
         </p>
       </div>
       <div className="flex items-center gap-2.5">
-        <img src={picture} alt="Profile" className="w-8 h-8 rounded-full" />
-        <span className="text-gray-600 font-semibold text mr-2">{name}</span>
+
+        {syncLabel && (
+          <Badge radius="full" variant="outline" className="whitespace-nowrap text-xs! p-2! font-medium!">
+            {syncLabel}
+          </Badge>
+        )}
 
         <CustomButton
           variant="classic"
